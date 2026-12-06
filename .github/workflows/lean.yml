@@ -38,6 +38,7 @@ jobs:
       - name: Check exact integer witness calculations
         run: python3 PC-003073-exact-check.py
       - name: Check independent development modules
+        if: ${{ hashFiles('SolutionDraft.lean') == '' }}
         run: |
           set -o pipefail
           failed=0
@@ -48,6 +49,12 @@ jobs:
             echo "::endgroup::"
           done
           exit "$failed"
+      - name: Compile integrated standalone proof draft
+        if: ${{ hashFiles('SolutionDraft.lean') != '' }}
+        run: |
+          set -o pipefail
+          lake env lean SolutionDraft.lean 2>&1 | tee draft.log
+          if grep -E 'sorryAx|declaration uses .sorry.' draft.log; then exit 1; fi
       - name: Verify official target if a complete candidate is present
         if: ${{ hashFiles('submission/Solution.lean') != '' }}
         run: |
