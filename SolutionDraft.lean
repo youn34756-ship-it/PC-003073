@@ -2468,8 +2468,11 @@ theorem word_ground_nonzero (hL : 4 ≤ L) (hEven : Even L) (G : State L)
     rw [hp]
     exact mul_ne_zero (pow_ne_zero _ (by norm_num)) h0
   intro h
+  change G (fromWord W) = 0 at h
   apply hpos
-  simp [amp, hwlen, dressed, h]
+  rw [amp, if_pos hwlen]
+  change phase (fromWord W) * G (fromWord W) = 0
+  rw [h, mul_zero]
 
 def negIndex (m i : ℕ) : ℕ := if i = 0 then 0 else m+4*(i-1)
 
@@ -2566,13 +2569,14 @@ theorem forbidden_triple (hL : 4 ≤ L) (hEven : Even L) (G : State L)
     exact setPair_self u j k
   rw [he] at h1
   have hvk : v k = 2 := by simp [v,setPair,Ne.symm hn]
-  have hvl : v l = 2 := by simp [v,setPair,hlj,Ne.symm hn',hu₂]
+  have hvl : v l = 2 := by
+    simp only [v, setPair, if_neg hlj, if_neg (Ne.symm hn')]
+    exact hu₂
   have h2 := (dressed_pair_relations (by omega) hEven G hG k v).samePlus
   rw [pairState_eq,hkl] at h2
   change D (setPair v k l 2 2) = 0 at h2
   have he' : setPair v k l 2 2 = v := by
-    rw [← hvk,← hvl]
-    exact setPair_self v k l
+    simpa only [hvk, hvl] using setPair_self v k l
   rw [he'] at h2
   have hd : D u = 0 := h1.trans h2
   exact (mul_eq_zero.mp hd).resolve_left (phase_ne_zero u)
@@ -2588,7 +2592,7 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12 ≤ L) (hEven : Even L)
   have hm : 4 ≤ m := by dsimp [m]; omega
   have hlen : m+4*(k-1) ≤ L := by dsimp [m]; omega
   let v : Config L := fromWord (word L m k)
-  let S := negSet m k hm (by omega) hlen
+  let S : Finset (Fin L) := negSet m k hm (by omega) hlen
   let u := raiseSet v S
   have hS : ∀ i∈S, v i = 0 := fun i hi => negSet_lower m k hm (by omega) hlen i hi
   have hcard : S.card = k := negSet_card m k hm (by omega) hlen
