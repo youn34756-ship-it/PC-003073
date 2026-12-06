@@ -2,7 +2,7 @@ import LocalCore
 import AlgebraCore
 
 set_option autoImplicit false
-open scoped BigOperators
+open scoped BigOperators Matrix
 open PhysicsCommons.AKLT
 
 noncomputable section
@@ -50,8 +50,8 @@ theorem disjoint_entry (S T : Finset (Fin L)) (hd : Disjoint S T)
             rw [hzT i hiT]
             simp [w, patch, restrict, hiS]
           · rw [← hzS i hiS, show w i = u i from patch_out S u _ i hiS]
-        rw [extend_apply, if_neg hzT, mul_zero]
-      · rw [extend_apply, if_neg hzS, zero_mul]
+        rw [extend_apply T B z v, if_neg hzT, mul_zero]
+      · rw [extend_apply S A u z, if_neg hzS, zero_mul]
     · simp
   · rw [if_neg h]
     apply Finset.sum_eq_zero
@@ -64,8 +64,8 @@ theorem disjoint_entry (S T : Finset (Fin L)) (hd : Disjoint S T)
         have hiS : i ∉ S := fun hh => hi (Finset.mem_union_left _ hh)
         have hiT : i ∉ T := fun hh => hi (Finset.mem_union_right _ hh)
         exact (hzS i hiS).trans (hzT i hiT)
-      rw [extend_apply, if_neg hzT, mul_zero]
-    · rw [extend_apply, if_neg hzS, zero_mul]
+      rw [extend_apply T B z v, if_neg hzT, mul_zero]
+    · rw [extend_apply S A u z, if_neg hzS, zero_mul]
 
 theorem disjoint_commute (S T : Finset (Fin L)) (hd : Disjoint S T)
     (A : Matrix (↥S → Spin) (↥S → Spin) ℂ)
