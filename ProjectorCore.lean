@@ -3,7 +3,7 @@ import LocalCore
 
 set_option autoImplicit false
 set_option maxHeartbeats 3000000
-open scoped BigOperators
+open scoped BigOperators Matrix
 open PhysicsCommons.AKLT
 
 noncomputable section
@@ -100,7 +100,7 @@ variable {L : ℕ}
 
 theorem next_ne (j : Fin L) (hL : 2 ≤ L) : advance j 1 ≠ j := by
   intro h
-  have hv := congrArg Fin.val h
+  have hv := congrArg (fun i : Fin L => i.val) h
   change (j.val + 1) % L = j.val at hv
   by_cases hh : j.val + 1 < L
   · rw [Nat.mod_eq_of_lt hh] at hv
@@ -177,7 +177,7 @@ theorem normSquare_eq_zero (G : State L) (h : normSquare G = 0) : G = 0 := by
 def inner (G F : State L) : ℂ := ∑ a, star (G a) * F a
 
 theorem inner_adjoint (A : Operator L) (G F : State L) :
-    inner G (A.mulVec F) = inner (Aᴴ.mulVec G) F := by
+    inner G (A.mulVec F) = inner ((Aᴴ).mulVec G) F := by
   classical
   unfold inner
   simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum, star_mul, Matrix.conjTranspose_apply, star_star, Finset.sum_mul]
