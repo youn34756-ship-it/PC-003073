@@ -2646,8 +2646,8 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12 ≤ L) (hEven : Even L)
     obtain ⟨i,hi,himem⟩ := hfirst
     have hsecond (x : Fin L) (hx : m ≤ x.val ∧ x.val ≤ m+2) : x∉cyclicBlock j r := by
       intro hxmem
-      apply separated_not_both (by omega) j i x (by dsimp [m] at *; omega) (by dsimp [m] at *; omega)
-      exact ⟨himem,hxmem⟩
+      exact separated_not_both (r := r) (by omega) j i x
+        (by dsimp [m] at *; omega) (by dsimp [m] at *; omega) ⟨himem,hxmem⟩
     have h0 := hb ⟨m,by dsimp [m]; omega⟩ (hsecond _ (by simp))
     have h1 := hb ⟨m+1,by dsimp [m]; omega⟩ (hsecond _ (by simp))
     have h2 := hb ⟨m+2,by dsimp [m]; omega⟩ (hsecond _ (by simp))
