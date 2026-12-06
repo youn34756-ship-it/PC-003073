@@ -12,6 +12,6 @@ This is a retrospective record of the public commits and actual GitHub Actions r
 - [Complete standalone compilation, 44/44 clean audits](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690667635), commit [591e693](https://github.com/youn34756-ship-it/PC-003073/commit/591e693e19260acf5fd2bee46fba8dd7642496f9).
 - Packaged proof commit [2d7d126](https://github.com/youn34756-ship-it/PC-003073/commit/2d7d12627b8e1b62cfaebb8539c7ca5fcbc273d1). Its `submission/Solution.lean` has the same blob `e0130455fdeec843a842c14142ad3a48de837e4e` as the successful compilation.
 - Genuine compiler output is archived in `check_output.txt`.
-- [Exact registered comparator workflow](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690713257). A separate reproduction of the official Physlib sandbox and its Python JSON wrapper is not claimed. No Physics Commons intake or review result is claimed.
+- [Exact registered comparator workflow](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690713257). Completed successfully: `Lean default kernel accepts the solution`; `Your solution is okay!`. A separate reproduction of the official Physlib sandbox and its Python JSON wrapper is not claimed. No Physics Commons intake or review result is claimed.
 
 The proof of the sharper analytic threshold and general integer-spin extensions remains separate from the fully compiled registered spin-one theorem.
