@@ -2,7 +2,7 @@
 
 Jing-Hong Han — College of Science, China Agricultural University.
 
-**Status: full registered spin-one theorem compiled successfully in Lean, with all 44 audited declarations depending only on the three standard axioms.** [Standalone compilation and axiom audit](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690667635). Comparator verification is tracked separately; no official intake acceptance is claimed.
+**Status: full registered spin-one theorem compiled successfully in Lean, with all 44 audited declarations depending only on the three standard axioms.** [Standalone compilation and axiom audit](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690667635). [Exact registered theorem comparator: SUCCESS](https://github.com/youn34756-ship-it/PC-003073/actions/runs/47690713257). The comparator reports `Lean default kernel accepts the solution` and `Your solution is okay!`. The registered checker assigns weight 1 and milestone L4 for this sole theorem; no official Python sandbox JSON verdict or intake acceptance is claimed.
 
 For every integer spin S>=1 and even L>=4, an arbitrary Hamiltonian built from cyclic intervals of length r<=L/2 that has the entire nonzero AKLT scar tower as eigenvectors must have affine tower energies. A quadratic magnetization Hamiltonian attains nonlinear energies at range L/2+1, proving the sharp threshold. See PROOF.md for the complete mathematical argument, sparse-support and positive-weight VBS extensions, fixed-index quasilocal estimates, and entanglement-freezing consequence. Only the original spin-1 assertion is the registered Lean target. Priority and publication claims remain subject to independent review.
 
