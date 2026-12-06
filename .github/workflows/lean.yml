@@ -55,11 +55,15 @@ jobs:
           set -o pipefail
           lake env lean SolutionDraft.lean 2>&1 | tee draft.log
           if grep -E 'sorryAx|declaration uses .sorry.' draft.log; then exit 1; fi
-      - name: Verify official target if a complete candidate is present
-        if: ${{ hashFiles('submission/Solution.lean') != '' }}
+      - name: Verify exact registered target with Lean comparator
+        if: ${{ hashFiles('SolutionDraft.lean') != '' || hashFiles('submission/Solution.lean') != '' }}
         run: |
           set -o pipefail
-          cp submission/Solution.lean Solution.lean
+          if [ -f submission/Solution.lean ]; then
+            cp submission/Solution.lean Solution.lean
+          else
+            cp SolutionDraft.lean Solution.lean
+          fi
           printf '\n[[lean_lib]]\nname = "Solution"\n' >> lakefile.toml
           cat > comparator.json <<'JSON'
           {"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["periodicAkltScarEqualSpacing"],"permitted_axioms":["propext","Quot.sound","Classical.choice"]}
