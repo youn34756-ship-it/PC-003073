@@ -83,7 +83,7 @@ theorem slideZeros (R : Rules F) (p w q : List Spin) (z : ℕ) :
       calc
         F (p ++ (1 :: zeros z) ++ w ++ q) =
             F ((p ++ [1]) ++ w ++ zeros z ++ q) := by
-          simpa only [List.append_assoc, List.cons_append, List.nil_append] using ih (p ++ [1])
+          simpa only [List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using ih (p ++ [1])
         _ = F (p ++ w ++ (1 :: zeros z) ++ q) := by
           simpa [List.append_assoc] using slideZero R p w (zeros z ++ q)
 
@@ -96,9 +96,9 @@ theorem pack (R : Rules F) (p w q : List Spin) :
       · subst a
         calc
           F (p ++ (1 :: w) ++ q) = F ((p ++ [1]) ++ signs w ++ zeros (zcount w) ++ q) := by
-            simpa only [List.append_assoc, List.cons_append, List.nil_append] using ih (p ++ [1])
+            simpa only [List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using ih (p ++ [1])
           _ = F (p ++ signs w ++ zeros (zcount (1 :: w)) ++ q) := by
-            simp only [zcount, if_pos rfl]
+            simp only [zcount, if_pos rfl, if_true]
             rw [zeros_succ]
             simpa [List.append_assoc] using slideZero R p (signs w) (zeros (zcount w) ++ q)
           _ = F (p ++ signs (1 :: w) ++ zeros (zcount (1 :: w)) ++ q) := by
