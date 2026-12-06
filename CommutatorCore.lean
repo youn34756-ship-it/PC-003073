@@ -171,13 +171,17 @@ def asLinear (A : Operator L) : State L →ₗ[ℂ] State L where
 
 theorem asLinear_mul (A B : Operator L) :
     asLinear (A * B) = (asLinear A).comp (asLinear B) := by
-  ext u a
+  apply LinearMap.ext
+  intro u
+  funext a
   change ((A * B).mulVec u) a = (A.mulVec (B.mulVec u)) a
   rw [Matrix.mulVec_mulVec]
 
 theorem asLinear_sub (A B : Operator L) :
     asLinear (A - B) = asLinear A - asLinear B := by
-  ext u a
+  apply LinearMap.ext
+  intro u
+  funext a
   change (∑ b, (A a b - B a b) * u b) =
     (∑ b, A a b * u b) - ∑ b, B a b * u b
   simp [sub_mul, Finset.sum_sub_distrib]
