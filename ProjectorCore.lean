@@ -37,15 +37,15 @@ theorem relations_of_local_parent_zero (v : Spin × Spin → ℂ)
   rw [m2] at h2
   rw [m3] at h3
   rw [m4] at h4
-  exact ⟨by linear_combination h0, by linear_combination 2 * h1,
-    by linear_combination 6 * h2, by linear_combination 2 * h3, by linear_combination h4⟩
+  exact ⟨h0,h1,h2,h3,h4⟩
 
 theorem component_orthogonality (m n : Fin 5) :
     (∑ a : Spin × Spin, star (spinTwoComponent m a) * spinTwoComponent n a) =
       if m = n then spinTwoNormSq m else 0 := by
   classical
+  simp only [component_real]
   fin_cases m <;> fin_cases n <;>
-    norm_num [component_real, Fintype.sum_prod_type, Fin.sum_univ_succ,
+    norm_num [Fintype.sum_prod_type, Fin.sum_univ_succ,
       spinTwoComponent, spinTwoNormSq]
 
 theorem normSq_ne_zero (m : Fin 5) : spinTwoNormSq m ≠ 0 := by
@@ -68,18 +68,27 @@ theorem projector_idempotent : spinTwoProjector * spinTwoProjector = spinTwoProj
   ext a b
   change (∑ c, spinTwoProjector a c * spinTwoProjector c b) = _
   calc
+    _ = ∑ c : Spin × Spin, ∑ m : Fin 5, ∑ n : Fin 5,
+      (spinTwoComponent m a * star (spinTwoComponent m c) / spinTwoNormSq m) *
+      (spinTwoComponent n c * star (spinTwoComponent n b) / spinTwoNormSq n) := by
+      apply Finset.sum_congr rfl
+      intro c _
+      unfold spinTwoProjector
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro m _
+      rw [Finset.mul_sum]
     _ = ∑ m : Fin 5, ∑ n : Fin 5,
       (spinTwoComponent m a / spinTwoNormSq m) *
       (star (spinTwoComponent n b) / spinTwoNormSq n) *
       (∑ c : Spin × Spin, star (spinTwoComponent m c) * spinTwoComponent n c) := by
-      unfold spinTwoProjector
-      simp only [Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro m _
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro n _
+      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro c _
       ring
@@ -116,7 +125,10 @@ def pairEquiv (j k : Fin L) (h : j ≠ k) :
   left_inv := by
     intro w
     funext i
-    have hi : i.val = j ∨ i.val = k := by simpa using i.property
+    have hi : i.val = j ∨ i.val = k := by
+      rcases Finset.mem_insert.mp i.property with hi | hi
+      · exact Or.inl hi
+      · exact Or.inr (Finset.mem_singleton.mp hi)
     rcases hi with hi | hi
     · have he : i = ⟨j, by simp⟩ := Subtype.ext hi
       subst i
@@ -180,7 +192,12 @@ theorem inner_adjoint (A : Operator L) (G F : State L) :
     inner G (A.mulVec F) = inner ((Aᴴ).mulVec G) F := by
   classical
   unfold inner
-  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum, star_mul, Matrix.conjTranspose_apply, star_star, Finset.sum_mul]
+  have hstar (S : Finset (Config L)) (f : Config L → ℂ) :
+      star (∑ i ∈ S, f i) = ∑ i ∈ S, star (f i) := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert a S ha ih => simp [Finset.sum_insert ha, star_add, ih]
+  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, hstar, star_mul, Matrix.conjTranspose_apply, star_star, Finset.sum_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro a _
@@ -198,8 +215,7 @@ theorem inner_self_re (G : State L) : (inner G G).re = normSquare G := by
   | @insert a S ha ih =>
       simp only [Finset.sum_insert ha, Complex.add_re, ih]
       congr 1
-      simp [Complex.normSq, Complex.mul_re, Complex.star_def]
-      ring
+      simp [Complex.normSq, Complex.mul_re, Complex.star_def] <;> ring
 
 theorem bond_positive (j : Fin L) (hL : 2 ≤ L) (G : State L) :
     (inner G ((akltBond j).mulVec G)).re =
@@ -239,7 +255,8 @@ theorem individual_bond_zero (hL : 2 ≤ L) (G : State L)
   apply normSquare_eq_zero
   have he : normSquare ((akltBond j).mulVec G) ≤
       ∑ i : Fin L, normSquare ((akltBond i).mulVec G) :=
-    Finset.single_le_sum (fun i _ => normSquare_nonneg _) (Finset.mem_univ j)
+    Finset.single_le_sum (f := fun i : Fin L => normSquare ((akltBond i).mulVec G))
+      (fun i _ => normSquare_nonneg _) (Finset.mem_univ j)
   rw [hre] at he
   exact le_antisymm he (normSquare_nonneg _)
 
@@ -258,7 +275,8 @@ theorem ground_pair_relations (hL : 2 ≤ L) (G : State L)
   apply relations_of_local_parent_zero
   funext p
   have hz := congrFun (individual_bond_zero hL G hG j) (patch {j,k} u (e.symm p))
-  rw [bond_eq j hL, extend_mulVec] at hz
+  have hb : akltBond j = extendLocal {j,k} (pairMatrix j k h) := rfl
+  rw [hb, extend_mulVec] at hz
   simp only [restrict_patch, Pi.zero_apply] at hz
   change (∑ w, spinTwoProjector (e (e.symm p)) (e w) *
     G (patch {j,k} (patch {j,k} u (e.symm p)) w)) = 0 at hz
