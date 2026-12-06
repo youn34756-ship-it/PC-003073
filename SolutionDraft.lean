@@ -1466,7 +1466,9 @@ def phase (u : Config L) : ℂ := ∏ i : Fin L, weight i (u i)
 theorem weight_ne_zero (i : Fin L) (a : Spin) : weight i a ≠ 0 := by
   classical
   unfold weight
-  split_ifs <;> positivity
+  split_ifs
+  · exact one_ne_zero
+  · exact pow_ne_zero _ (by norm_num)
 
 theorem phase_ne_zero (u : Config L) : phase u ≠ 0 := by
   classical
@@ -1581,8 +1583,8 @@ theorem dressed_pair_relations (hL : 2 ≤ L) (hEven : Even L)
   · rw [hD, hD, hD]
     change v (0,2) + 2 * v (1,1) + v (2,0) = 0 at h2
     simp [weight, he]
-    have hh : c * (-1:ℂ)^j.val * -((-1:ℂ)^j.val) = -c := by
-      rw [mul_assoc, mul_neg, hs, mul_neg, mul_one]
+    have hh : c * (-1:ℂ)^j.val * (-1:ℂ)^j.val = c := by
+      rw [mul_assoc, hs, mul_one]
     rw [hh]
     linear_combination -c * h2
   · rw [hD, hD]
@@ -1725,7 +1727,8 @@ def localComm (S : Finset (Fin L)) (A : Matrix (↥S → Spin) (↥S → Spin) �
 theorem localComm_eq (S : Finset (Fin L)) (A : Matrix (↥S → Spin) (↥S → Spin) ℂ) :
     comm (extendLocal S A) (towerRaising L) = extendLocal S (localComm S A) := by
   classical
-  rw [comm, towerRaising, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib, localComm, extend_sum]
+  unfold PC3073.Commutator.comm
+  rw [towerRaising, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib, localComm, extend_sum]
   apply Finset.sum_congr rfl
   intro j _
   rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_sub, comm_local_raise]
@@ -1780,7 +1783,9 @@ theorem iter_sum_local (r : ℕ)
   induction n with
   | zero => rfl
   | succ n ih =>
-      rw [iter, ih, comm, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      rw [iter, ih]
+      unfold PC3073.Commutator.comm
+      rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
       apply Finset.sum_congr rfl
       intro j _
       exact localComm_eq (cyclicBlock j r) (localIter (cyclicBlock j r) (A j) n)
@@ -1914,9 +1919,8 @@ theorem squared_apply (G : State L) (u : Config L) (j : Fin L) :
         intro hz
         apply hne
         funext i
-        have hi : i = ⟨j, by simp⟩ := Subtype.ext (by simpa using i.property)
+        have hi : i = ⟨j, by simp⟩ := Subtype.ext (Finset.mem_singleton.mp i.property)
         rw [hi, hz]
-        rfl
       simp [localRaise, restrict, h, hv]
     · simp
   · rw [if_neg h]
@@ -1944,6 +1948,7 @@ theorem tower_apply (G : State L) (n : ℕ) (u : Config L) :
   calc
     (∑ v, ((-1 : ℂ)^j.val * squaredRaising j u v) * F v) =
         (-1 : ℂ)^j.val * (squaredRaising j).mulVec F u := by
+      change _ = (-1 : ℂ)^j.val * ∑ v, squaredRaising j u v * F v
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro v _
@@ -1977,8 +1982,8 @@ theorem raise_nonzero_step (G : State L) (z : ℂ) (hz : z ≠ 0)
     towerState G (n + 1) u ≠ 0 := by
   classical
   rw [tower_apply]
-  apply ray_sum_ne_zero Finset.univ z _ hz _ j (Finset.mem_univ j)
-  · intro i _
+  refine ray_sum_ne_zero Finset.univ z _ hz (fun i _ => ?_) j (Finset.mem_univ j) ?_
+  ·
     by_cases hi : u i = 2
     · rw [if_pos hi, phase_even i (even_of_plus u hu i hi), mul_one]
       simpa using ray_scale z _ 2 (by norm_num)
@@ -2008,7 +2013,11 @@ theorem raise_set_nonzero (G : State L) (z : ℂ) (hz : z ≠ 0)
     towerState G S.card (raiseSet u S) ≠ 0 := by
   classical
   induction S using Finset.induction_on with
-  | empty => simpa [raiseSet, towerState] using hnu
+  | empty =>
+      have he : raiseSet u ∅ = u := by
+        funext i
+        simp [raiseSet]
+      simpa [he, towerState] using hnu
   | @insert j S hj ih =>
       have hsub : ∀ i ∈ S, u i = 0 := fun i hi => hS i (by simp [hi])
       have hh := ih hsub
@@ -2060,7 +2069,8 @@ theorem fromWord_zeros : fromWord (L := L) (zeros L) = fun _ => 1 := by
   simp [fromWord, zeros, List.getElem?_replicate, i.isLt]
 
 theorem amp_zeros (G : State L) : amp G (zeros L) = G (fun _ => 1) := by
-  simp [amp, zeros, fromWord_zeros, dressed, phase, weight]
+  rw [amp, if_pos (by simp [zeros]), fromWord_zeros]
+  simp [dressed, phase, weight]
 
 /-- On a linear adjacent pair, changing the two letters changes only those sites. -/
 theorem fromWord_pair (p q : List Spin) (a b : Spin)
@@ -2096,7 +2106,9 @@ theorem fromWord_pair (p q : List Spin) (a b : Spin)
       · have hi : i ≠ j := fun hh => by have hv := congrArg Fin.val hh; omega
         have hi' : i ≠ k := fun hh => by have hv := congrArg Fin.val hh; omega
         have hsub : i.val - p.length = (i.val - p.length - 2) + 2 := by omega
-        simp [setPair, fromWord, hi, hi', List.getElem?_append, hpre, hsub, Nat.add_assoc]
+        simp only [setPair, if_neg hi, if_neg hi', fromWord, List.getElem?_append, if_neg hpre]
+        rw [hsub]
+        rfl
 
 theorem fromWord_seam (q : List Spin) (a b : Spin)
     (h : q.length + 2 = L) :
@@ -2128,7 +2140,9 @@ theorem fromWord_seam (q : List Spin) (a b : Spin)
       have hne' : i ≠ k := fun hh => by have hv := congrArg Fin.val hh; omega
       have hh : i.val = (i.val-1)+1 := by omega
       have hq : i.val-1 < q.length := by omega
-      simp [setPair, fromWord, hne, hne', hh, List.getElem?_append, hq]
+      simp only [setPair, if_neg hne, if_neg hne', fromWord]
+      rw [hh]
+      simp [List.getElem?_append, hq]
 
 theorem amp_pair (G : State L) (p q : List Spin) (a b : Spin)
     (h : p.length + 2 + q.length = L) :
@@ -2174,7 +2188,7 @@ theorem amp_rules (hL : 4 ≤ L) (hEven : Even L) (G : State L)
       apply gauge_same _ _ a ha
       exact dressed_pair_relations (by omega) hEven G hG _ _
     · have hn : (p ++ a :: a :: q).length ≠ L := by simp; omega
-      simp [amp, hn]
+      rw [amp, if_neg hn]
   · intro p q
     by_cases h : p.length + 2 + q.length = L
     · rw [amp_pair G p q 0 2 h, amp_pair G p q 2 0 h, amp_pair G p q 1 1 h]
@@ -2194,7 +2208,7 @@ theorem amp_rules (hL : 4 ≤ L) (hEven : Even L) (G : State L)
       apply gauge_same _ _ a ha
       exact dressed_pair_relations (by omega) hEven G hG _ _
     · have hn : (a :: (q ++ [a])).length ≠ L := by simp; omega
-      simp [amp, hn]
+      rw [amp, if_neg hn]
 
 theorem ground_zero_word_nonzero (hL : 4 ≤ L) (hEven : Even L)
     (G : State L) (hG : (akltParent L).mulVec G = 0) (hne : G ≠ 0) :
@@ -2231,29 +2245,28 @@ theorem ground_ray_even (hL : 4 ≤ L) (hEven : Even L)
   by_cases hz : G u = 0
   · rw [hz]
     exact ray_zero _
-  let F := amp G
   let w := List.ofFn u
   let z := zcount w
   have R := amp_rules hL hEven G hG
-  have hw : F w = G u := by
-    simp [F, w, amp_ofFn, dressed, phase_of_even_support u hu]
-  have hwne : F w ≠ 0 := by rwa [hw]
-  have hp := pack_full R w
+  have hw : amp G w = G u := by
+    simp [w, amp_ofFn, dressed, phase_of_even_support u hu]
+  have hwne : amp G w ≠ 0 := by rwa [hw]
+  have hp : amp G w = amp G (signs w ++ zeros z) := pack_full R w
   have hs := sign_count w
   have he := signs_extremal w
   cases hsig : signs w with
   | nil =>
       rw [hsig] at hp hs
       simp only [List.nil_append, List.length_nil, zero_add] at hp hs
-      have heq : zcount w = L := by simpa [w] using hs
-      rw [heq, show F (zeros L) = G (fun _ => 1) from amp_zeros G] at hp
+      have heq : z = L := by simpa [w,z] using hs
+      rw [heq, amp_zeros] at hp
       refine ⟨1, by norm_num, ?_⟩
       simpa [hw] using hp
   | cons a t =>
       rw [hsig] at hp hs he
       have ha : a ≠ 1 := he a (by simp)
       have ht : ∀ b ∈ t, b ≠ 1 := fun b hb => he b (by simp [hb])
-      have hn : F ((a :: t) ++ zeros z) ≠ 0 := by rw [← hp]; exact hwne
+      have hn : amp G ((a :: t) ++ zeros z) ≠ 0 := by rw [← hp]; exact hwne
       have halt : a :: t = alt a (t.length + 1) := by
         apply alt_of_nonzero R [] (zeros z) a t ha ht
         simpa using hn
@@ -2266,7 +2279,7 @@ theorem ground_ray_even (hL : 4 ≤ L) (hEven : Even L)
         rw [hm'] at hp hlen
         rw [alt_even_value R a ha k z (by omega), hlen] at hp
         refine ⟨(2:ℝ)^k, by positivity, ?_⟩
-        rw [hw, show F (zeros L) = G (fun _ => 1) from amp_zeros G] at hp
+        rw [hw, amp_zeros] at hp
         exact_mod_cast hp
       · have hodd : ∃ k, t.length + 1 = 2*k + 1 :=
           ⟨t.length / 2, by
@@ -2326,7 +2339,7 @@ theorem tile_get (n i : ℕ) (hi : i < 4*n) : (tile n)[i]? = some (tileLabel i) 
         rw [if_neg (by omega : ¬ i < 4)]
         rw [ih (i-4) (by omega)]
         unfold tileLabel
-        rw [← Nat.mod_eq_sub_mod (show 4≤i by omega)]
+        rw [← Nat.mod_eq_sub_mod (show 4 ≤ i by omega)]
 
 theorem signs_append (a b : List Spin) : signs (a++b) = signs a ++ signs b := by
   induction a with
@@ -2342,7 +2355,7 @@ theorem signs_tile (n : ℕ) : signs (tile n) = alt 0 (2*n) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-      rw [tile, signs_append, ih, show 2*(n+1)=2*n+2 by omega, alt_two 0 (by decide)]
+      rw [tile, signs_append, ih, show 2*(n+1) = 2*n+2 by omega, alt_two 0 (by decide)]
       rfl
 
 def word (L m k : ℕ) : List Spin :=
@@ -2357,16 +2370,16 @@ theorem word_signs (L m k : ℕ) (hk : 1 ≤ k) :
     signs (word L m k) = alt 0 (2*k) := by
   unfold word
   simp only [signs_append, signs_tile, signs_zeros, List.append_nil, List.nil_append]
-  rw [show 2*k=2*(k-1)+2 by omega, alt_two 0 (by decide)]
+  rw [show 2*k = 2*(k-1)+2 by omega, alt_two 0 (by decide)]
   rfl
 
-theorem zeros_get (n i : ℕ) (hi : i<n) : (zeros n)[i]? = some 1 := by
+theorem zeros_get (n i : ℕ) (hi : i < n) : (zeros n)[i]? = some 1 := by
   simp [zeros, List.getElem?_replicate, hi]
 
 variable {L : ℕ}
 
-theorem word_value (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
-    (hlen : m+4*(k-1)≤L) (i : Fin L) :
+theorem word_value (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k)
+    (hlen : m+4*(k-1) ≤ L) (i : Fin L) :
     fromWord (word L m k) i =
       if i.val < 4 then tileLabel i.val
       else if m ≤ i.val ∧ i.val < m+4*(k-1) then tileLabel (i.val-m)
@@ -2384,20 +2397,20 @@ theorem word_value (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
     by_cases h₁ : i.val < m
     · rw [if_pos (by rw [hlen₁]; exact h₁)]
       rw [List.getElem?_append]
-      by_cases h₀ : i.val<4
+      by_cases h₀ : i.val < 4
       · rw [if_pos (by rw [tile_length]; simpa), if_pos h₀, tile_get 1 i.val (by omega)]
         rfl
       · rw [if_neg (by rw [tile_length]; omega), if_neg h₀,
-          if_neg (by omega : ¬ (m≤i.val ∧ i.val<m+4*(k-1)))]
+          if_neg (by omega : ¬ (m ≤ i.val ∧ i.val < m+4*(k-1)))]
         rw [tile_length, zeros_get _ _ (by omega)]
         rfl
     · rw [if_neg (by rw [hlen₁]; exact h₁), hlen₁,
-        if_neg (by omega : ¬ i.val<4), if_pos (by omega : m≤i.val ∧ i.val<m+4*(k-1)),
+        if_neg (by omega : ¬ i.val < 4), if_pos (by omega : m ≤ i.val ∧ i.val < m+4*(k-1)),
         tile_get _ _ (by omega)]
       rfl
   · rw [if_neg (by rw [hlen₂]; exact h₂), hlen₂,
-      if_neg (by omega : ¬ i.val<4),
-      if_neg (by omega : ¬ (m≤i.val ∧ i.val<m+4*(k-1))),
+      if_neg (by omega : ¬ i.val < 4),
+      if_neg (by omega : ¬ (m ≤ i.val ∧ i.val < m+4*(k-1))),
       zeros_get _ _ (by have hi := i.isLt; omega)]
     rfl
 
@@ -2412,8 +2425,8 @@ theorem tileLabel_odd (i : ℕ) (h : ¬ Even i) : tileLabel i = 1 := by
     exact ⟨i/2, by omega⟩
   simp [tileLabel,h0,h2]
 
-theorem word_even (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
-    (hlen : m+4*(k-1)≤L) (heven : Even m) :
+theorem word_even (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k)
+    (hlen : m+4*(k-1) ≤ L) (heven : Even m) :
     EvenSupport (fromWord (word L m k)) := by
   intro i hi
   rw [word_value m k hm hk hlen]
@@ -2427,18 +2440,18 @@ theorem word_even (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
     exact ⟨a+b, by omega⟩
   · rfl
 
-theorem word_ground_nonzero (hL : 4≤L) (hEven : Even L) (G : State L)
-    (hG : (akltParent L).mulVec G=0) (hne : G≠0)
-    (m k : ℕ) (hm : 4≤m) (hk : 1≤k) (hlen : m+4*(k-1)≤L) :
+theorem word_ground_nonzero (hL : 4 ≤ L) (hEven : Even L) (G : State L)
+    (hG : (akltParent L).mulVec G = 0) (hne : G ≠ 0)
+    (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k) (hlen : m+4*(k-1) ≤ L) :
     G (fromWord (word L m k)) ≠ 0 := by
   let W := word L m k
-  have hwlen : W.length=L := word_length L m k hm hk hlen
+  have hwlen : W.length = L := word_length L m k hm hk hlen
   have R := amp_rules hL hEven G hG
   have hp := pack_full R W
-  rw [show signs W=alt 0 (2*k) from word_signs L m k hk] at hp
+  rw [show signs W = alt 0 (2*k) from word_signs L m k hk] at hp
   have hz := sign_count W
-  rw [show signs W=alt 0 (2*k) from word_signs L m k hk, alt_length, hwlen] at hz
-  obtain ⟨j,hj⟩ : ∃ j, k=j+1 := ⟨k-1, by omega⟩
+  rw [show signs W = alt 0 (2*k) from word_signs L m k hk, alt_length, hwlen] at hz
+  obtain ⟨j,hj⟩ : ∃ j, k = j+1 := ⟨k-1, by omega⟩
   rw [hj] at hp hz
   rw [alt_even_value R 0 (by decide) j (zcount W) (by omega), hz, amp_zeros] at hp
   have h0 := ground_zero_word_nonzero hL hEven G hG hne
@@ -2449,57 +2462,57 @@ theorem word_ground_nonzero (hL : 4≤L) (hEven : Even L) (G : State L)
   apply hpos
   simp [amp, hwlen, dressed, h]
 
-def negIndex (m i : ℕ) : ℕ := if i=0 then 0 else m+4*(i-1)
+def negIndex (m i : ℕ) : ℕ := if i = 0 then 0 else m+4*(i-1)
 
-def negEmbedding (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
-    (hlen : m+4*(k-1)≤L) : Fin k ↪ Fin L where
+def negEmbedding (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k)
+    (hlen : m+4*(k-1) ≤ L) : Fin k ↪ Fin L where
   toFun i := ⟨negIndex m i.val, by
     unfold negIndex
     split_ifs <;> have hi:=i.isLt <;> omega⟩
   inj' := by
     intro i j h
     have he := congrArg (fun x : Fin L => x.val) h
-    change negIndex m i.val=negIndex m j.val at he
+    change negIndex m i.val = negIndex m j.val at he
     unfold negIndex at he
     split_ifs at he <;> apply Fin.ext <;> omega
 
-def negSet (m k : ℕ) (hm : 4≤m) (hk : 1≤k)
-    (hlen : m+4*(k-1)≤L) : Finset (Fin L) :=
+def negSet (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k)
+    (hlen : m+4*(k-1) ≤ L) : Finset (Fin L) :=
   Finset.univ.map (negEmbedding m k hm hk hlen)
 
-theorem negSet_card (m k : ℕ) (hm : 4≤m) (hk : 1≤k) (hlen : m+4*(k-1)≤L) :
-    (negSet m k hm hk hlen).card=k := by simp [negSet]
+theorem negSet_card (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k) (hlen : m+4*(k-1) ≤ L) :
+    (negSet m k hm hk hlen).card = k := by simp [negSet]
 
-theorem negSet_lower (m k : ℕ) (hm : 4≤m) (hk : 1≤k) (hlen : m+4*(k-1)≤L)
+theorem negSet_lower (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k) (hlen : m+4*(k-1) ≤ L)
     (i : Fin L) (hi : i∈negSet m k hm hk hlen) :
-    fromWord (word L m k) i=0 := by
+    fromWord (word L m k) i = 0 := by
   classical
   obtain ⟨j,_,rfl⟩ := Finset.mem_map.mp hi
   rw [word_value m k hm hk hlen]
   have he : (negEmbedding m k hm hk hlen j).val = negIndex m j.val := rfl
   rw [he]
-  by_cases hj : j.val=0
+  by_cases hj : j.val = 0
   · simp [negIndex,hj,tileLabel]
   · have hji:=j.isLt
     simp only [negIndex,if_neg hj]
-    rw [if_neg (by omega : ¬ m+4*(j.val-1)<4),
-      if_pos (by omega : m≤m+4*(j.val-1) ∧ m+4*(j.val-1)<m+4*(k-1)),
-      show m+4*(j.val-1)-m=4*(j.val-1) by omega]
+    rw [if_neg (by omega : ¬ m+4*(j.val-1) < 4),
+      if_pos (by omega : m ≤ m+4*(j.val-1) ∧ m+4*(j.val-1) < m+4*(k-1)),
+      show m+4*(j.val-1)-m = 4*(j.val-1) by omega]
     simp [tileLabel, Nat.mul_mod]
 
-theorem negSet_first (m k : ℕ) (hm : 4≤m) (hk : 2≤k) (hlen : m+4*(k-1)≤L) :
+theorem negSet_first (m k : ℕ) (hm : 4 ≤ m) (hk : 2 ≤ k) (hlen : m+4*(k-1) ≤ L) :
     (⟨0,by omega⟩ : Fin L) ∈ negSet m k hm (by omega) hlen := by
   apply Finset.mem_map.mpr
   exact ⟨⟨0,by omega⟩,Finset.mem_univ _,Fin.ext (by simp [negEmbedding,negIndex])⟩
 
-theorem negSet_second (m k : ℕ) (hm : 4≤m) (hk : 2≤k) (hlen : m+4*(k-1)≤L) :
+theorem negSet_second (m k : ℕ) (hm : 4 ≤ m) (hk : 2 ≤ k) (hlen : m+4*(k-1) ≤ L) :
     (⟨m,by omega⟩ : Fin L) ∈ negSet m k hm (by omega) hlen := by
   apply Finset.mem_map.mpr
   exact ⟨⟨1,by omega⟩,Finset.mem_univ _,Fin.ext (by simp [negEmbedding,negIndex])⟩
 
 /-- Two separate +,0,+ triples cannot be hit by one sufficiently short cyclic interval. -/
-theorem separated_not_both {r : ℕ} (hrL : r≤L) (j a b : Fin L)
-    (hab : a.val+r≤b.val) (hba : b.val+r≤a.val+L) :
+theorem separated_not_both {r : ℕ} (hrL : r ≤ L) (j a b : Fin L)
+    (hab : a.val+r ≤ b.val) (hba : b.val+r ≤ a.val+L) :
     ¬ (a∈cyclicBlock j r ∧ b∈cyclicBlock j r) := by
   classical
   rintro ⟨ha,hb⟩
@@ -2513,64 +2526,63 @@ theorem separated_not_both {r : ℕ} (hrL : r≤L) (j a b : Fin L)
     rcases advance_val_cases j q (by omega) with h₂|h₂ <;> omega
 
 theorem setPair_self (u : Config L) (j k : Fin L) :
-    setPair u j k (u j) (u k)=u := by
+    setPair u j k (u j) (u k) = u := by
   funext i
-  by_cases h : i=j
+  by_cases h : i = j
   · subst i; simp [setPair]
-  · by_cases h' : i=k
+  · by_cases h' : i = k
     · subst i; simp [setPair,h]
     · simp [setPair,h,h']
 
-theorem forbidden_triple (hL : 4≤L) (hEven : Even L) (G : State L)
-    (hG : (akltParent L).mulVec G=0) (u : Config L)
-    (a : ℕ) (ha : a+2<L)
+theorem forbidden_triple (hL : 4 ≤ L) (hEven : Even L) (G : State L)
+    (hG : (akltParent L).mulVec G = 0) (u : Config L)
+    (a : ℕ) (ha : a+2 < L)
     (hu₀ : u ⟨a,by omega⟩=2) (hu₁ : u ⟨a+1,by omega⟩=1)
-    (hu₂ : u ⟨a+2,ha⟩=2) : G u=0 := by
+    (hu₂ : u ⟨a+2,ha⟩=2) : G u = 0 := by
   let j : Fin L := ⟨a,by omega⟩
   let k : Fin L := ⟨a+1,by omega⟩
   let l : Fin L := ⟨a+2,ha⟩
-  have hjk : advance j 1=k := Fin.ext (Nat.mod_eq_of_lt (by dsimp [j]; omega))
-  have hkl : advance k 1=l := Fin.ext (Nat.mod_eq_of_lt (by dsimp [k]; omega))
-  have hn : j≠k := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [j,k] at hv; omega
-  have hn' : k≠l := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [k,l] at hv; omega
-  have hlj : l≠j := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [j,l] at hv; omega
+  have hjk : advance j 1 = k := Fin.ext (Nat.mod_eq_of_lt (by dsimp [j]; omega))
+  have hkl : advance k 1 = l := Fin.ext (Nat.mod_eq_of_lt (by dsimp [k]; omega))
+  have hn : j ≠ k := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [j,k] at hv; omega
+  have hn' : k ≠ l := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [k,l] at hv; omega
+  have hlj : l ≠ j := by intro h; have hv:=congrArg (fun i : Fin L=>i.val) h; dsimp [j,l] at hv; omega
   let D := dressed G
   let v := setPair u j k 1 2
   have h1 := (dressed_pair_relations (by omega) hEven G hG j u).swapPlus
-  rw [hjk] at h1
-  rw [pairState_eq, pairState_eq] at h1
-  change D (setPair u j k 2 1)=D v at h1
-  have he : setPair u j k 2 1=u := by
+  rw [pairState_eq, pairState_eq, hjk] at h1
+  change D (setPair u j k 2 1) = D v at h1
+  have he : setPair u j k 2 1 = u := by
     rw [← hu₀,← hu₁]
     exact setPair_self u j k
   rw [he] at h1
-  have hvk : v k=2 := by simp [v,setPair,Ne.symm hn]
-  have hvl : v l=2 := by simp [v,setPair,hlj,Ne.symm hn',hu₂]
+  have hvk : v k = 2 := by simp [v,setPair,Ne.symm hn]
+  have hvl : v l = 2 := by simp [v,setPair,hlj,Ne.symm hn',hu₂]
   have h2 := (dressed_pair_relations (by omega) hEven G hG k v).samePlus
-  rw [hkl,pairState_eq] at h2
-  change D (setPair v k l 2 2)=0 at h2
-  have he' : setPair v k l 2 2=v := by
+  rw [pairState_eq,hkl] at h2
+  change D (setPair v k l 2 2) = 0 at h2
+  have he' : setPair v k l 2 2 = v := by
     rw [← hvk,← hvl]
     exact setPair_self v k l
   rw [he'] at h2
-  have hd : D u=0 := h1.trans h2
+  have hd : D u = 0 := h1.trans h2
   exact (mul_eq_zero.mp hd).resolve_left (phase_ne_zero u)
 
 /-- Low-order witnesses with no cancellation among staggered raising terms.
 The deliberately generous cutoff is sufficient for the registered conjecture. -/
-theorem low_witness (r k : ℕ) (hL : 12*r+12≤L) (hEven : Even L)
-    (hk : 2≤k) (hkr : k≤2*r) (G : State L) (H : Operator L)
-    (hG : (akltParent L).mulVec G=0) (hne : G≠0) (hH : IsRangeLocal r H) :
-    ∃ u : Config L, (iter H k).mulVec G u=0 ∧ towerState G k u≠0 := by
+theorem low_witness (r k : ℕ) (hL : 12*r+12 ≤ L) (hEven : Even L)
+    (hk : 2 ≤ k) (hkr : k ≤ 2*r) (G : State L) (H : Operator L)
+    (hG : (akltParent L).mulVec G = 0) (hne : G ≠ 0) (hH : IsRangeLocal r H) :
+    ∃ u : Config L, (iter H k).mulVec G u = 0 ∧ towerState G k u ≠ 0 := by
   classical
   let m := 2*r+4
-  have hm : 4≤m := by dsimp [m]; omega
-  have hlen : m+4*(k-1)≤L := by dsimp [m]; omega
+  have hm : 4 ≤ m := by dsimp [m]; omega
+  have hlen : m+4*(k-1) ≤ L := by dsimp [m]; omega
   let v := fromWord (word L m k)
   let S := negSet m k hm (by omega) hlen
   let u := raiseSet v S
-  have hS : ∀ i∈S, v i=0 := fun i hi => negSet_lower m k hm (by omega) hlen i hi
-  have hcard : S.card=k := negSet_card m k hm (by omega) hlen
+  have hS : ∀ i∈S, v i = 0 := fun i hi => negSet_lower m k hm (by omega) hlen i hi
+  have hcard : S.card = k := negSet_card m k hm (by omega) hlen
   have hz := ground_zero_word_nonzero (by omega) hEven G hG hne
   have hv := word_ground_nonzero (by omega) hEven G hG hne m k hm (by omega) hlen
   have hev : Even m := ⟨r+2, by dsimp [m]; omega⟩
@@ -2592,17 +2604,17 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12≤L) (hEven : Even L)
     rw [show v ⟨m+1,by dsimp [m]; omega⟩ = fromWord (word L m k) ⟨m+1,by dsimp [m]; omega⟩ from rfl,
       word_value m k hm (by omega) hlen]
     simp only [Fin.val_mk]
-    rw [if_neg (by omega : ¬ m+1<4),if_pos (by omega : m≤m+1 ∧ m+1<m+4*(k-1)),
-      show m+1-m=1 by omega]
+    rw [if_neg (by omega : ¬ m+1 < 4),if_pos (by omega : m ≤ m+1 ∧ m+1 < m+4*(k-1)),
+      show m+1-m = 1 by omega]
     decide
   have hvm2 : v ⟨m+2,by dsimp [m]; omega⟩=2 := by
     rw [show v ⟨m+2,by dsimp [m]; omega⟩ = fromWord (word L m k) ⟨m+2,by dsimp [m]; omega⟩ from rfl,
       word_value m k hm (by omega) hlen]
     simp only [Fin.val_mk]
-    rw [if_neg (by omega : ¬ m+2<4),if_pos (by omega : m≤m+2 ∧ m+2<m+4*(k-1)),
-      show m+2-m=2 by omega]
+    rw [if_neg (by omega : ¬ m+2 < 4),if_pos (by omega : m ≤ m+2 ∧ m+2 < m+4*(k-1)),
+      show m+2-m = 2 by omega]
     decide
-  have hu_eq (i : Fin L) (hi : v i≠0) : u i=v i := by
+  have hu_eq (i : Fin L) (hi : v i ≠ 0) : u i = v i := by
     have hs : i∉S := fun h=>hi (hS i h)
     simp [u,raiseSet,hs]
   have hu1 : u ⟨1,by omega⟩=1 := (hu_eq _ (by rw [hv1]; decide)).trans hv1
@@ -2611,7 +2623,7 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12≤L) (hEven : Even L)
   have hum2 : u ⟨m+2,by dsimp [m]; omega⟩=2 := (hu_eq _ (by rw [hvm2]; decide)).trans hvm2
   apply rangeLocal_zero_at _ (range_iter r H hH k) G u
   intro j b hb
-  by_cases hfirst : ∀ i : Fin L, i.val≤2 → i∉cyclicBlock j r
+  by_cases hfirst : ∀ i : Fin L, i.val ≤ 2 → i∉cyclicBlock j r
   · have h0 := hb ⟨0,by omega⟩ (hfirst _ (by simp))
     have h1 := hb ⟨1,by omega⟩ (hfirst _ (by simp))
     have h2 := hb ⟨2,by omega⟩ (hfirst _ (by simp))
@@ -2619,7 +2631,7 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12≤L) (hEven : Even L)
       (h0.symm.trans hu0) (h1.symm.trans hu1) (h2.symm.trans hu2)
   · push_neg at hfirst
     obtain ⟨i,hi,himem⟩ := hfirst
-    have hsecond (x : Fin L) (hx : m≤x.val ∧ x.val≤m+2) : x∉cyclicBlock j r := by
+    have hsecond (x : Fin L) (hx : m ≤ x.val ∧ x.val ≤ m+2) : x∉cyclicBlock j r := by
       intro hxmem
       apply separated_not_both (by omega) j i x (by dsimp [m] at *; omega) (by dsimp [m] at *; omega)
       exact ⟨himem,hxmem⟩
