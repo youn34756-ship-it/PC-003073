@@ -94,7 +94,7 @@ theorem tower_zero_add (Q : V →ₗ[ℂ] V) (G : V) (k j : ℕ)
   induction j with
   | zero => simpa using h
   | succ j ih =>
-      simp only [Nat.add_succ, tower, ih, map_zero]
+      rw [Nat.add_succ, tower, ih, map_zero]
 
 theorem commIter_action (H Q : V →ₗ[ℂ] V) (G : V) (E : ℕ → ℝ)
     (h : ∀ n, H (tower Q G n) = (E n : ℂ) • tower Q G n)
@@ -129,7 +129,7 @@ theorem affine_of_witnesses (H Q : V →ₗ[ℂ] V) (G : V) (E : ℕ → ℝ)
     intro k hk hn
     obtain ⟨f, hf, hne⟩ := hw k hk hn
     have he := commIter_action H Q G E hall k 0
-    change commIter H Q k G = (difference E k 0 : ℂ) • tower Q G k at he
+    simp only [tower, Nat.zero_add] at he
     have hh := congrArg (fun v : V => f v) he
     rw [hf, map_smul] at hh
     have hmul : (difference E k 0 : ℂ) * f (tower Q G k) = 0 := by
