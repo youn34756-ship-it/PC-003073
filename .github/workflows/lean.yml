@@ -1,0 +1,62 @@
+name: Lean development checks
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          lean --version
+      - uses: actions/cache/restore@v4
+        id: lake-cache
+        with:
+          path: |
+            .lake
+            lake-manifest.json
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+      - name: Initialize pinned dependencies
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        run: |
+          lake update
+          lake exe cache get
+      - uses: actions/cache/save@v4
+        if: steps.lake-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            .lake
+            lake-manifest.json
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+      - run: lake build Challenge
+      - name: Check exact integer witness calculations
+        run: python3 PC-003073-exact-check.py
+      - name: Check independent development modules
+        run: |
+          set -o pipefail
+          failed=0
+          for f in AlgebraCore.lean GeometryCore.lean GroundCore.lean; do
+            echo "::group::$f"
+            lake env lean "$f" 2>&1 | tee "${f%.lean}.log" || failed=1
+            if grep -E 'sorryAx|declaration uses .sorry.' "${f%.lean}.log"; then failed=1; fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Verify official target if a complete candidate is present
+        if: ${{ hashFiles('submission/Solution.lean') != '' }}
+        run: |
+          set -o pipefail
+          cp submission/Solution.lean Solution.lean
+          printf '\n[[lean_lib]]\nname = "Solution"\n' >> lakefile.toml
+          cat > comparator.json <<'JSON'
+          {"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["periodicAkltScarEqualSpacing"],"permitted_axioms":["propext","Quot.sound","Classical.choice"]}
+          JSON
+          lake env lean Solution.lean 2>&1 | tee solution.log
+          if grep -E 'sorryAx|declaration uses .sorry.' solution.log; then exit 1; fi
+          lake comparator --config=comparator.json
