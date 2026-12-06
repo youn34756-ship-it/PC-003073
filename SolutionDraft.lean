@@ -1194,7 +1194,12 @@ theorem slideZeros (R : Rules F) (p w q : List Spin) (z : ℕ) :
       calc
         F (p ++ (1 :: zeros z) ++ w ++ q) =
             F ((p ++ [1]) ++ w ++ zeros z ++ q) := by
-          simpa only [List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using ih (p ++ [1])
+          calc
+            F (p ++ (1 :: zeros z) ++ w ++ q) =
+                F ((p ++ [1]) ++ zeros z ++ w ++ q) := by
+              congr 1
+              simp only [List.append_assoc] <;> rfl
+            _ = _ := ih (p ++ [1])
         _ = F (p ++ w ++ (1 :: zeros z) ++ q) := by
           simpa [List.append_assoc] using slideZero R p w (zeros z ++ q)
 
@@ -1207,7 +1212,11 @@ theorem pack (R : Rules F) (p w q : List Spin) :
       · subst a
         calc
           F (p ++ (1 :: w) ++ q) = F ((p ++ [1]) ++ signs w ++ zeros (zcount w) ++ q) := by
-            simpa only [List.append_assoc, List.singleton_append, List.cons_append, List.nil_append] using ih (p ++ [1])
+            calc
+              F (p ++ (1 :: w) ++ q) = F ((p ++ [1]) ++ w ++ q) := by
+                congr 1
+                simp only [List.append_assoc] <;> rfl
+              _ = _ := ih (p ++ [1])
           _ = F (p ++ signs w ++ zeros (zcount (1 :: w)) ++ q) := by
             simp only [zcount, if_pos rfl, if_true]
             rw [zeros_succ]
@@ -2427,7 +2436,7 @@ theorem tileLabel_odd (i : ℕ) (h : ¬ Even i) : tileLabel i = 1 := by
 
 theorem word_even (m k : ℕ) (hm : 4 ≤ m) (hk : 1 ≤ k)
     (hlen : m+4*(k-1) ≤ L) (heven : Even m) :
-    EvenSupport (fromWord (word L m k)) := by
+    EvenSupport (fromWord (L := L) (word L m k)) := by
   intro i hi
   rw [word_value m k hm hk hlen]
   split_ifs
@@ -2578,7 +2587,7 @@ theorem low_witness (r k : ℕ) (hL : 12*r+12 ≤ L) (hEven : Even L)
   let m := 2*r+4
   have hm : 4 ≤ m := by dsimp [m]; omega
   have hlen : m+4*(k-1) ≤ L := by dsimp [m]; omega
-  let v := fromWord (word L m k)
+  let v : Config L := fromWord (word L m k)
   let S := negSet m k hm (by omega) hlen
   let u := raiseSet v S
   have hS : ∀ i∈S, v i = 0 := fun i hi => negSet_lower m k hm (by omega) hlen i hi
