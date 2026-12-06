@@ -41,7 +41,7 @@ jobs:
         run: |
           set -o pipefail
           failed=0
-          for f in AlgebraCore.lean GeometryCore.lean GroundCore.lean LocalCore.lean CommutatorCore.lean ProjectorCore.lean; do
+          for f in AlgebraCore.lean GeometryCore.lean GroundCore.lean LocalCore.lean CommutatorCore.lean ProjectorCore.lean WordCore.lean; do
             echo "::group::$f"
             lake env lean -o ".lake/build/lib/lean/${f%.lean}.olean" "$f" 2>&1 | tee "${f%.lean}.log" || failed=1
             if grep -E 'sorryAx|declaration uses .sorry.' "${f%.lean}.log"; then failed=1; fi
