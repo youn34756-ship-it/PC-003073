@@ -49,7 +49,7 @@ theorem moment_zero_of_relation (v : Spin × Spin → ℂ) (h : BondRelations v)
   intro m
   fin_cases m <;>
     simp [moment, Fintype.sum_prod_type, Fin.sum_univ_succ,
-      spinTwoComponent] <;> first | exact h₀ | exact h₁ | exact h₂ | exact h₃ | exact h₄ | linear_combination h₀ | linear_combination h₁ | linear_combination h₂ | linear_combination h₃ | linear_combination h₄
+      spinTwoComponent, map_ofNat] <;> first | exact h₀ | exact h₁ | exact h₂ | exact h₃ | exact h₄ | linear_combination h₀ | linear_combination h₁ | linear_combination h₂ | linear_combination h₃ | linear_combination h₄
 
 theorem local_parent_zero_of_relations (v : Spin × Spin → ℂ) (h : BondRelations v) :
     spinTwoProjector.mulVec v = 0 := by
