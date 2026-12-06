@@ -52,7 +52,7 @@ theorem signs_extremal (w : List Spin) : ∀ a ∈ signs w, a ≠ 1 := by
         · exact ih b hb
 
 theorem zeros_add (a b : ℕ) : zeros (a + b) = zeros a ++ zeros b := by
-  simp [zeros, List.replicate_add]
+  simp only [zeros, List.replicate_add]
 
 theorem zeros_succ (n : ℕ) : zeros (n + 1) = 1 :: zeros n := by
   simp [zeros, List.replicate_succ]
@@ -83,7 +83,7 @@ theorem slideZeros (R : Rules F) (p w q : List Spin) (z : ℕ) :
       calc
         F (p ++ (1 :: zeros z) ++ w ++ q) =
             F ((p ++ [1]) ++ w ++ zeros z ++ q) := by
-          simpa [List.append_assoc] using ih (p ++ [1])
+          simpa only [List.append_assoc, List.cons_append, List.nil_append] using ih (p ++ [1])
         _ = F (p ++ w ++ (1 :: zeros z) ++ q) := by
           simpa [List.append_assoc] using slideZero R p w (zeros z ++ q)
 
@@ -96,9 +96,10 @@ theorem pack (R : Rules F) (p w q : List Spin) :
       · subst a
         calc
           F (p ++ (1 :: w) ++ q) = F ((p ++ [1]) ++ signs w ++ zeros (zcount w) ++ q) := by
-            simpa [List.append_assoc] using ih (p ++ [1])
+            simpa only [List.append_assoc, List.cons_append, List.nil_append] using ih (p ++ [1])
           _ = F (p ++ signs w ++ zeros (zcount (1 :: w)) ++ q) := by
-            simp only [zcount, if_pos rfl, zeros_succ]
+            simp only [zcount, if_pos rfl]
+            rw [zeros_succ]
             simpa [List.append_assoc] using slideZero R p (signs w) (zeros (zcount w) ++ q)
           _ = F (p ++ signs (1 :: w) ++ zeros (zcount (1 :: w)) ++ q) := by
             simp [signs]
@@ -259,7 +260,8 @@ theorem alt_even_value (R : Rules F) (a : Spin) (ha : a ≠ 1) (k z : ℕ)
       rw [hrev, add_zero] at hp
       have hs : F (1 :: 1 :: (t ++ zeros z)) = F (t ++ zeros (z + 2)) := by
         have hs := slideZeros R [] t (zeros z) 2
-        simpa [zeros, List.append_assoc, ← List.replicate_add, Nat.add_comm] using hs
+        rw [show z + 2 = 2 + z by omega, zeros_add]
+        simpa only [zeros, List.append_assoc, List.nil_append, List.cons_append, List.replicate_succ, List.replicate_zero] using hs
       rw [hs] at hp
       have hsz : 4 ≤ 2 * (k + 1) + (z + 2) := by omega
       have hi := ih (z+2) hsz
