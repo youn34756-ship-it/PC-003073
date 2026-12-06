@@ -1,0 +1,5 @@
+Half-chain blocks checked: 10098
+Witness sets checked: 4851
+Exact spin/length/level coefficient checks: 280
+Independent polynomial expansion checks: 1238
+All exact audits passed.
