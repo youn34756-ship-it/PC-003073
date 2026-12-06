@@ -1,7 +1,7 @@
 import Challenge
 
 set_option autoImplicit false
-open scoped BigOperators
+open scoped BigOperators Matrix
 open PhysicsCommons.AKLT
 
 noncomputable section
@@ -130,7 +130,7 @@ theorem extend_mul (S : Finset (Fin L))
     intro w _
     by_cases hw : ∀ i : Fin L, i ∉ S → u i = w i
     · have hv : ¬ ∀ i : Fin L, i ∉ S → w i = v i := fun hv => h (fun i hi => (hw i hi).trans (hv i hi))
-      rw [extend_apply, if_neg hv, mul_zero]
+      rw [extend_apply S B w v, if_neg hv, mul_zero]
     · rw [extend_apply, if_neg hw, zero_mul]
 
 /-- A support can be enlarged without changing the global operator. -/
